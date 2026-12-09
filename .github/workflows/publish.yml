@@ -27,7 +27,7 @@ jobs:
 
       - name: Configure RubyGems OIDC Trusted Publisher
         if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_REGISTRY_PUBLISH == 'true'
-        uses: rubygems/configure-rubygems-credentials@v1
+        uses: rubygems/configure-rubygems-credentials@v2.2.0
 
       - name: Push gem to RubyGems.org
         if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_REGISTRY_PUBLISH == 'true'
