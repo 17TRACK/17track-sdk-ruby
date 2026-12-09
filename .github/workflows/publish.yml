@@ -1,0 +1,40 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: find lib -name '*.rb' -exec ruby -c {} +
+      - run: gem build 17track.gemspec
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ruby-gem
+          path: "*.gem"
+
+      - name: Configure RubyGems OIDC Trusted Publisher
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_REGISTRY_PUBLISH == 'true'
+        uses: rubygems/configure-rubygems-credentials@v1
+
+      - name: Push gem to RubyGems.org
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_REGISTRY_PUBLISH == 'true'
+        run: gem push 17track-*.gem
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_REGISTRY_PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || gh release create "${GITHUB_REF_NAME}" 17track-*.gem --title "${GITHUB_REF_NAME}" --generate-notes
